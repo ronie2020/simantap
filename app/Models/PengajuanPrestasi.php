@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
+
+class PengajuanPrestasi extends Model
+{
+    use HasFactory;
+
+    protected $table = 'pengajuan_prestasi';
+
+    public const STATUS_MENUNGGU_PEMBINA = 'menunggu_pembina';
+    public const STATUS_MENUNGGU_KURATOR = 'menunggu_kurator';
+    public const STATUS_TERKURASI = 'terkurasi';
+    public const STATUS_PERLU_REVISI = 'perlu_revisi';
+
+    protected $fillable = [
+        'kode_tiket',
+        'user_id',
+        'ajang_id',
+        'cabang_lomba',
+        'capaian',
+        'kepesertaan',
+        'tanggal_sertifikat',
+        'file_sertifikat',
+        'file_sk',
+        'foto_kegiatan',
+        'poin',
+        'status_kurasi',
+        'catatan_revisi',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal_sertifikat' => 'date',
+            'poin' => 'integer',
+        ];
+    }
+
+    public static function generateKodeTiket(): string
+    {
+        do {
+            $kode = 'SIM-'.now()->format('Y').'-'.strtoupper(Str::random(6));
+        } while (self::where('kode_tiket', $kode)->exists());
+
+        return $kode;
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function ajang(): BelongsTo
+    {
+        return $this->belongsTo(MasterAjang::class, 'ajang_id');
+    }
+
+    public function logKurasi(): HasMany
+    {
+        return $this->hasMany(LogKurasi::class, 'pengajuan_id')->latest();
+    }
+
+    public function sinkronSimt(): HasOne
+    {
+        return $this->hasOne(SinkronSimt::class, 'pengajuan_id');
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return match ($this->status_kurasi) {
+            self::STATUS_MENUNGGU_PEMBINA => 'Menunggu Pembina',
+            self::STATUS_MENUNGGU_KURATOR => 'Menunggu Kurator',
+            self::STATUS_TERKURASI => 'Terkurasi',
+            self::STATUS_PERLU_REVISI => 'Perlu Revisi',
+            default => ucfirst(str_replace('_', ' ', $this->status_kurasi)),
+        };
+    }
+
+    public function getStatusBadgeClassAttribute(): string
+    {
+        return match ($this->status_kurasi) {
+            self::STATUS_MENUNGGU_PEMBINA => 'bg-amber-100 text-amber-800 border-amber-200',
+            self::STATUS_MENUNGGU_KURATOR => 'bg-sky-100 text-sky-800 border-sky-200',
+            self::STATUS_TERKURASI => 'bg-emerald-100 text-emerald-800 border-emerald-200',
+            self::STATUS_PERLU_REVISI => 'bg-rose-100 text-rose-800 border-rose-200',
+            default => 'bg-gray-100 text-gray-800 border-gray-200',
+        };
+    }
+}
