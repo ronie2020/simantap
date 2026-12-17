@@ -40,10 +40,4 @@
             </x-primary-button>
         </div>
     </form>
-
-    <div class="mt-5 pt-4 border-t border-slate-100 text-xs text-slate-500 space-y-1">
-        <p class="font-semibold text-slate-600">Akun Demo Lokal (password: <code class="bg-slate-100 px-1 rounded">password</code>):</p>
-        <p>Siswa: <code class="bg-slate-100 px-1 rounded">0091234567</code> | Pembina: <code class="bg-slate-100 px-1 rounded">198503152010012003</code></p>
-        <p>Kurator: <code class="bg-slate-100 px-1 rounded">197805122003121002</code> | Admin: <code class="bg-slate-100 px-1 rounded">198001012005011001</code></p>
-    </div>
 </x-guest-layout>
