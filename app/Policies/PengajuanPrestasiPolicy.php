@@ -10,7 +10,8 @@ class PengajuanPrestasiPolicy
     public function view(User $user, PengajuanPrestasi $pengajuan): bool
     {
         return $pengajuan->user_id === $user->id
-            || $user->hasAnyRole(['pembina', 'kurator', 'admin']);
+            || $user->hasAnyRole(['pembina', 'kurator', 'admin'])
+            || $pengajuan->anggotaUsers()->where('users.id', $user->id)->exists();
     }
 
     public function update(User $user, PengajuanPrestasi $pengajuan): bool

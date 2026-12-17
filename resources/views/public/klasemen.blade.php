@@ -22,7 +22,7 @@
                             Mengacu pada konsep klasemen SIMT Puspresnas berdasarkan perolehan Emas (Juara 1), Perak (Juara 2), Perunggu (Juara 3), dan Penghargaan lainnya.
                         </p>
                     </div>
-                    <form method="GET">
+                    <form method="GET" class="flex flex-wrap gap-2">
                         <select name="bidang" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-slate-50">
                             <option value="">Semua Rumpun Talenta</option>
                             <option value="Sains, Riset, dan Inovasi" @selected($filterBidang === 'Sains, Riset, dan Inovasi')>Sains, Riset, dan Inovasi</option>
@@ -30,6 +30,12 @@
                             <option value="Seni Budaya" @selected($filterBidang === 'Seni Budaya')>Seni Budaya</option>
                             <option value="Bahasa dan Sastra" @selected($filterBidang === 'Bahasa dan Sastra')>Bahasa dan Sastra</option>
                             <option value="Keagamaan" @selected($filterBidang === 'Keagamaan')>Keagamaan</option>
+                        </select>
+                        <select name="pembagian" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-slate-50">
+                            <option value="">Semua Pembagian Lomba</option>
+                            @foreach ($pembagianList as $p)
+                                <option value="{{ $p }}" @selected($filterPembagian === $p)>{{ $p }}</option>
+                            @endforeach
                         </select>
                     </form>
                 </div>

@@ -10,9 +10,12 @@ use App\Models\MasterAjang;
 use App\Models\PengajuanPrestasi;
 use App\Models\SinkronSimt;
 use App\Models\User;
+use App\Notifications\StatusPrestasiNotification;
 use App\Services\PoinCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
@@ -112,6 +115,16 @@ class AdminController extends Controller
                 'status_aksi' => 'terkurasi_puspresnas',
                 'catatan' => 'Status kurasi otomatis berubah dari Terkurasi Sekolah menjadi Terkurasi Puspresnas setelah terdaftar di SIMT.',
             ]);
+
+            $prestasi->loadMissing(['user', 'anggotaUsers']);
+            $recipients = collect([$prestasi->user])->merge($prestasi->anggotaUsers)->filter()->unique('id');
+            Notification::send($recipients, new StatusPrestasiNotification(
+                $prestasi,
+                'Status Naik ke Terkurasi Puspresnas',
+                "Prestasi {$prestasi->cabang_lomba} ({$prestasi->kode_tiket}) telah terdaftar di SIMT dan berstatus Terkurasi Puspresnas.",
+                'terkurasi_puspresnas',
+                route('siswa.prestasi.show', $prestasi)
+            ));
         }
 
         return back()->with('status', "Status SIMT untuk tiket {$prestasi->kode_tiket} berhasil diperbarui.");
@@ -125,15 +138,33 @@ class AdminController extends Controller
         );
     }
 
-    public function siswaIndex(): View
+    public function siswaIndex(Request $request): View
     {
-        $siswaList = User::role('siswa')
-            ->withCount('pengajuanPrestasi')
-            ->orderBy('kelas')
-            ->orderBy('nama_lengkap')
-            ->paginate(20);
+        $roleFilter = trim((string) $request->input('role', ''));
+        $q = trim((string) $request->input('q', ''));
 
-        return view('admin.siswa', compact('siswaList'));
+        $query = User::with('roles')->withCount('pengajuanPrestasi');
+
+        if ($roleFilter !== '' && in_array($roleFilter, ['siswa', 'pembina', 'kurator', 'admin'], true)) {
+            $query->role($roleFilter);
+        }
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('nama_lengkap', 'like', "%{$q}%")
+                    ->orWhere('nomor_induk', 'like', "%{$q}%")
+                    ->orWhere('kelas', 'like', "%{$q}%");
+            });
+        }
+
+        $siswaList = $query->orderBy('kelas')
+            ->orderBy('nama_lengkap')
+            ->paginate(20)
+            ->withQueryString();
+
+        $bidangList = PoinCalculator::BIDANG_LIST;
+
+        return view('admin.siswa', compact('siswaList', 'roleFilter', 'q', 'bidangList'));
     }
 
     public function siswaImport(Request $request): RedirectResponse
@@ -149,5 +180,76 @@ class AdminController extends Controller
             'status',
             "Impor selesai: {$import->imported} akun siswa baru dibuat, {$import->skipped} baris diperbarui/dilewati."
         );
+    }
+
+    public function userStore(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'nomor_induk' => ['required', 'string', 'max:30', 'unique:users,nomor_induk'],
+            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'role' => ['required', Rule::in(['siswa', 'pembina', 'kurator', 'admin'])],
+            'kelas' => ['nullable', 'string', 'max:20'],
+            'bidang_minat' => ['nullable', 'string', 'max:100'],
+            'email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['nullable', 'string', 'min:6'],
+        ]);
+
+        $user = User::create([
+            'nomor_induk' => $validated['nomor_induk'],
+            'nama_lengkap' => $validated['nama_lengkap'],
+            'kelas' => ($validated['kelas'] ?? null) ?: null,
+            'bidang_minat' => ($validated['bidang_minat'] ?? null) ?: null,
+            'email' => ($validated['email'] ?? null) ?: null,
+            'password' => Hash::make(($validated['password'] ?? null) ?: $validated['nomor_induk']),
+        ]);
+
+        $user->syncRoles([$validated['role']]);
+
+        return back()->with('status', "Akun {$user->nama_lengkap} ({$validated['role']}) berhasil ditambahkan.");
+    }
+
+    public function userUpdate(Request $request, User $user): RedirectResponse
+    {
+        $validated = $request->validate([
+            'nomor_induk' => ['required', 'string', 'max:30', Rule::unique('users', 'nomor_induk')->ignore($user->id)],
+            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'role' => ['required', Rule::in(['siswa', 'pembina', 'kurator', 'admin'])],
+            'kelas' => ['nullable', 'string', 'max:20'],
+            'bidang_minat' => ['nullable', 'string', 'max:100'],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'password' => ['nullable', 'string', 'min:6'],
+        ]);
+
+        $payload = [
+            'nomor_induk' => $validated['nomor_induk'],
+            'nama_lengkap' => $validated['nama_lengkap'],
+            'kelas' => ($validated['kelas'] ?? null) ?: null,
+            'bidang_minat' => ($validated['bidang_minat'] ?? null) ?: null,
+            'email' => ($validated['email'] ?? null) ?: null,
+        ];
+
+        if (! empty($validated['password'])) {
+            $payload['password'] = Hash::make($validated['password']);
+        }
+
+        $user->update($payload);
+
+        if ($user->id !== $request->user()->id) {
+            $user->syncRoles([$validated['role']]);
+        }
+
+        return back()->with('status', "Data akun {$user->nama_lengkap} berhasil diperbarui.");
+    }
+
+    public function userDestroy(Request $request, User $user): RedirectResponse
+    {
+        if ($user->id === $request->user()->id) {
+            return back()->withErrors(['user' => 'Anda tidak dapat menghapus akun Anda sendiri.']);
+        }
+
+        $nama = $user->nama_lengkap;
+        $user->delete();
+
+        return back()->with('status', "Akun {$nama} berhasil dihapus.");
     }
 }

@@ -80,8 +80,12 @@
                     </p>
                 </div>
                 <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                    <p class="text-xs text-slate-500">Total Poin Portofolio</p>
-                    <p class="text-3xl font-extrabold text-indigo-700 mt-1">{{ $siswaStats['poin'] }}</p>
+                    <p class="text-xs text-slate-500">Perolehan Medali Terkurasi</p>
+                    <div class="mt-2 flex items-center gap-2 text-xs font-bold">
+                        <span class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">Emas: {{ $siswaStats['emas'] }}</span>
+                        <span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-300">Perak: {{ $siswaStats['perak'] }}</span>
+                        <span class="px-2 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200">Perunggu: {{ $siswaStats['perunggu'] }}</span>
+                    </div>
                 </div>
             </div>
 
@@ -107,7 +111,7 @@
                                     <td class="px-6 py-3 font-mono text-xs font-semibold text-slate-700">{{ $item->kode_tiket }}</td>
                                     <td class="px-6 py-3">
                                         <p class="font-semibold text-slate-900">{{ $item->cabang_lomba }}</p>
-                                        <p class="text-xs text-slate-500">{{ $item->ajang->nama_ajang }} ({{ $item->ajang->tingkat }})</p>
+                                        <p class="text-xs text-slate-500">{{ $item->ajang->nama_ajang }} ({{ $item->tingkat_label }})</p>
                                     </td>
                                     <td class="px-6 py-3 font-medium">{{ $item->capaian }}</td>
                                     <td class="px-6 py-3">

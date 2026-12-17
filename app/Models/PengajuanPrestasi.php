@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class PengajuanPrestasi extends Model
@@ -68,6 +71,58 @@ class PengajuanPrestasi extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function anggotaUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'pengajuan_prestasi_anggota', 'pengajuan_id', 'user_id')
+            ->withPivot('peran')
+            ->withTimestamps();
+    }
+
+    public function scopeForUser(Builder $query, User $user): Builder
+    {
+        return $query->where(function (Builder $q) use ($user) {
+            $q->where('user_id', $user->id)
+                ->orWhereHas('anggotaUsers', fn (Builder $sub) => $sub->where('users.id', $user->id));
+        });
+    }
+
+    public function berkasPath(string $jenis): ?string
+    {
+        return match ($jenis) {
+            'sertifikat' => $this->file_sertifikat,
+            'sk' => $this->file_sk,
+            'foto' => $this->foto_kegiatan,
+            default => null,
+        };
+    }
+
+    public function hasBerkas(string $jenis): bool
+    {
+        $path = $this->berkasPath($jenis);
+
+        return ! empty($path) && Storage::disk('public')->exists($path);
+    }
+
+    public function getRumpunLabelAttribute(): string
+    {
+        return $this->rumpun_talenta ?: ($this->ajang->bidang ?? '-');
+    }
+
+    public function getTingkatLabelAttribute(): string
+    {
+        return $this->tingkat_prestasi ?: ($this->ajang->tingkat ?? '-');
+    }
+
+    public function getKategoriKurasiLabelAttribute(): string
+    {
+        return $this->kategori_kurasi ?: self::KURASI_SEKOLAH;
+    }
+
+    public function getPembagianLabelAttribute(): string
+    {
+        return $this->pembagian_lomba ?: 'Murid / Peserta Didik / Siswa';
     }
 
     public function ajang(): BelongsTo

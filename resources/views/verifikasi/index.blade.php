@@ -25,8 +25,8 @@
                                 <th class="px-6 py-3">Siswa</th>
                                 <th class="px-6 py-3">Ajang & Cabang</th>
                                 <th class="px-6 py-3">Tingkat / Capaian</th>
-                                <th class="px-6 py-3 text-center">Poin</th>
-                                <th class="px-6 py-3">Status</th>
+                                <th class="px-6 py-3">Status Kurasi</th>
+                                <th class="px-6 py-3">Tahap</th>
                                 <th class="px-6 py-3 text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -44,9 +44,9 @@
                                     </td>
                                     <td class="px-6 py-3">
                                         <span class="font-medium">{{ $item->capaian }}</span>
-                                        <span class="block text-xs text-slate-500">{{ $item->ajang->tingkat }}</span>
+                                        <span class="block text-xs text-slate-500">{{ $item->tingkat_label }} • {{ $item->rumpun_label }}</span>
                                     </td>
-                                    <td class="px-6 py-3 text-center font-bold text-indigo-700">{{ $item->poin }}</td>
+                                    <td class="px-6 py-3 text-xs font-semibold text-indigo-700">{{ $item->kategori_kurasi_label }}</td>
                                     <td class="px-6 py-3">
                                         <span class="text-xs font-semibold px-2.5 py-1 rounded-full border {{ $item->status_badge_class }}">
                                             {{ $item->status_label }}

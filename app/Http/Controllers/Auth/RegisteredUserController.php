@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\PoinCalculator;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -29,7 +31,7 @@ class RegisteredUserController extends Controller
             'nomor_induk' => ['required', 'string', 'max:30', 'unique:'.User::class],
             'nama_lengkap' => ['required', 'string', 'max:255'],
             'kelas' => ['nullable', 'string', 'max:10'],
-            'bidang_minat' => ['nullable', 'in:Sains,Seni,Olahraga,Lainnya'],
+            'bidang_minat' => ['nullable', Rule::in(array_merge(PoinCalculator::BIDANG_LIST, ['Sains', 'Seni', 'Olahraga', 'Lainnya']))],
             'email' => ['nullable', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);

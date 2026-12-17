@@ -6,23 +6,26 @@ use App\Http\Controllers\Controller;
 use App\Models\LogKurasi;
 use App\Models\MasterAjang;
 use App\Models\PengajuanPrestasi;
+use App\Models\User;
+use App\Notifications\StatusPrestasiNotification;
 use App\Services\PoinCalculator;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PrestasiController extends Controller
 {
     public function index(Request $request): View
     {
-        $prestasi = $request->user()
-            ->pengajuanPrestasi()
-            ->with(['ajang', 'sinkronSimt'])
+        $prestasi = PengajuanPrestasi::forUser($request->user())
+            ->with(['ajang', 'sinkronSimt', 'user', 'anggotaUsers'])
             ->latest()
             ->paginate(10);
 
@@ -102,12 +105,16 @@ class PrestasiController extends Controller
             'status_kurasi' => PengajuanPrestasi::STATUS_MENUNGGU_PEMBINA,
         ]);
 
+        $this->syncTeamMembers($pengajuan, $validated);
+
         LogKurasi::create([
             'pengajuan_id' => $pengajuan->id,
             'kurator_id' => $user->id,
             'status_aksi' => 'diajukan',
             'catatan' => 'Pengajuan baru dikirim oleh siswa.',
         ]);
+
+        $this->notifyPembina($pengajuan, 'Pengajuan Prestasi Baru', "{$user->nama_lengkap} mengajukan prestasi {$pengajuan->cabang_lomba} ({$pengajuan->kode_tiket}).", 'diajukan');
 
         return redirect()
             ->route('siswa.prestasi.show', $pengajuan)
@@ -118,7 +125,7 @@ class PrestasiController extends Controller
     {
         $this->authorize('view', $prestasi);
 
-        $prestasi->load(['ajang', 'logKurasi.kurator', 'sinkronSimt']);
+        $prestasi->load(['user', 'ajang', 'anggotaUsers', 'logKurasi.kurator', 'sinkronSimt']);
 
         return view('siswa.prestasi.show', compact('prestasi'));
     }
@@ -192,6 +199,7 @@ class PrestasiController extends Controller
         }
 
         $prestasi->update($data);
+        $this->syncTeamMembers($prestasi, $validated);
 
         LogKurasi::create([
             'pengajuan_id' => $prestasi->id,
@@ -200,20 +208,59 @@ class PrestasiController extends Controller
             'catatan' => 'Berkas diperbaiki dan diajukan ulang oleh siswa.',
         ]);
 
+        $this->notifyPembina($prestasi, 'Perbaikan Berkas Prestasi', "{$request->user()->nama_lengkap} mengajukan ulang perbaikan berkas {$prestasi->kode_tiket}.", 'diajukan_ulang');
+
         return redirect()
             ->route('siswa.prestasi.show', $prestasi)
             ->with('status', 'Perbaikan pengajuan berhasil dikirim ulang untuk diverifikasi pembina.');
     }
 
+    public function destroy(PengajuanPrestasi $prestasi): RedirectResponse
+    {
+        $this->authorize('delete', $prestasi);
+
+        foreach (['file_sertifikat', 'file_sk', 'foto_kegiatan'] as $field) {
+            if ($prestasi->{$field}) {
+                Storage::disk('public')->delete($prestasi->{$field});
+            }
+        }
+
+        $kode = $prestasi->kode_tiket;
+        $prestasi->delete();
+
+        return redirect()
+            ->route('siswa.prestasi.index')
+            ->with('status', "Pengajuan {$kode} berhasil dihapus.");
+    }
+
+    public function berkas(PengajuanPrestasi $prestasi, string $jenis): BinaryFileResponse
+    {
+        $this->authorize('view', $prestasi);
+
+        $path = $prestasi->berkasPath($jenis);
+        abort_unless($path && Storage::disk('public')->exists($path), 404);
+
+        return response()->file(Storage::disk('public')->path($path), [
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
+    }
+
     public function cetakCv(Request $request): Response
     {
         $user = $request->user();
-        $prestasi = $user->prestasiTerkurasi()
+        $prestasi = PengajuanPrestasi::forUser($user)
+            ->where('status_kurasi', PengajuanPrestasi::STATUS_TERKURASI)
             ->with(['ajang', 'sinkronSimt'])
             ->orderByDesc('tanggal_sertifikat')
             ->get();
 
-        $totalPoin = $prestasi->sum('poin');
+        $medali = [
+            'emas' => $prestasi->whereIn('capaian', ['Juara 1', 'Medali Emas'])->count(),
+            'perak' => $prestasi->whereIn('capaian', ['Juara 2', 'Medali Perak'])->count(),
+            'perunggu' => $prestasi->whereIn('capaian', ['Juara 3', 'Medali Perunggu'])->count(),
+        ];
+        $medali['lainnya'] = max(0, $prestasi->count() - ($medali['emas'] + $medali['perak'] + $medali['perunggu']));
+
         $qrTarget = $prestasi->first()
             ? route('public.verifikasi', $prestasi->first()->kode_tiket)
             : route('public.index', ['q' => $user->nomor_induk]);
@@ -222,7 +269,7 @@ class PrestasiController extends Controller
             QrCode::format('svg')->size(110)->margin(0)->generate($qrTarget)
         );
 
-        $pdf = Pdf::loadView('siswa.prestasi.cv_pdf', compact('user', 'prestasi', 'totalPoin', 'qrSvg', 'qrTarget'))
+        $pdf = Pdf::loadView('siswa.prestasi.cv_pdf', compact('user', 'prestasi', 'medali', 'qrSvg', 'qrTarget'))
             ->setPaper('a4', 'portrait');
 
         return $pdf->download('CV-Prestasi-'.$user->nomor_induk.'.pdf');
@@ -239,6 +286,7 @@ class PrestasiController extends Controller
             'kategoriKurasiList' => PoinCalculator::KATEGORI_KURASI_LIST,
             'jenisAjangList' => PoinCalculator::JENIS_AJANG_LIST,
             'pembagianLombaList' => PoinCalculator::PEMBAGIAN_LOMBA_LIST,
+            'daftarSiswa' => User::role('siswa')->orderBy('nama_lengkap')->get(['id', 'nama_lengkap', 'nomor_induk', 'kelas']),
         ];
     }
 
@@ -257,6 +305,8 @@ class PrestasiController extends Controller
             'ketua_tim' => ['required_if:kepesertaan,Beregu/Tim', 'nullable', 'string', 'max:255'],
             'anggota_tim' => ['nullable', 'array'],
             'anggota_tim.*' => ['nullable', 'string', 'max:255'],
+            'anggota_user_ids' => ['nullable', 'array'],
+            'anggota_user_ids.*' => ['nullable', 'integer', 'exists:users,id'],
             'tanggal_sertifikat' => ['required', 'date', 'before_or_equal:today'],
         ];
     }
@@ -298,5 +348,62 @@ class PrestasiController extends Controller
         ), static fn (string $nama) => $nama !== ''));
 
         return [$ketua !== '' ? $ketua : null, $anggota];
+    }
+
+    private function syncTeamMembers(PengajuanPrestasi $pengajuan, array $validated): void
+    {
+        if ($validated['kepesertaan'] !== 'Beregu/Tim') {
+            $pengajuan->anggotaUsers()->sync([]);
+
+            return;
+        }
+
+        $syncPayload = [];
+
+        foreach ($validated['anggota_user_ids'] ?? [] as $uid) {
+            $uid = (int) $uid;
+            if ($uid > 0 && $uid !== $pengajuan->user_id) {
+                $syncPayload[$uid] = ['peran' => 'anggota'];
+            }
+        }
+
+        $usersByName = User::query()
+            ->select(['id', 'nama_lengkap'])
+            ->get()
+            ->keyBy(fn (User $u) => mb_strtolower(trim($u->nama_lengkap)));
+
+        $ketuaKey = mb_strtolower(trim((string) ($pengajuan->ketua_tim ?? '')));
+        if ($ketuaKey !== '' && $usersByName->has($ketuaKey)) {
+            $ketuaUser = $usersByName->get($ketuaKey);
+            if ($ketuaUser->id !== $pengajuan->user_id) {
+                $syncPayload[$ketuaUser->id] = ['peran' => 'ketua'];
+            }
+        }
+
+        foreach ($pengajuan->anggota_tim ?? [] as $namaAnggota) {
+            $key = mb_strtolower(trim((string) $namaAnggota));
+            if ($key !== '' && $usersByName->has($key)) {
+                $anggotaUser = $usersByName->get($key);
+                if ($anggotaUser->id !== $pengajuan->user_id) {
+                    $syncPayload[$anggotaUser->id] ??= ['peran' => 'anggota'];
+                }
+            }
+        }
+
+        $pengajuan->anggotaUsers()->sync($syncPayload);
+    }
+
+    private function notifyPembina(PengajuanPrestasi $pengajuan, string $judul, string $pesan, string $aksi): void
+    {
+        $pembinas = User::role('pembina')->get();
+        if ($pembinas->isNotEmpty()) {
+            Notification::send($pembinas, new StatusPrestasiNotification(
+                $pengajuan,
+                $judul,
+                $pesan,
+                $aksi,
+                route('verifikasi.show', $pengajuan)
+            ));
+        }
     }
 }

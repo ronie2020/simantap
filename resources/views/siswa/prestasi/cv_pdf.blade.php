@@ -21,7 +21,7 @@
 </head>
 <body>
     <div class="header">
-        <h1>TRANSKRIP & CV PRESTASI SISWA</h1>
+        <h1>TRANSKRIP &amp; CV PRESTASI SISWA</h1>
         <p>SIMANTAP — SMP Negeri 3 Lakbok • simantap.smpn3lakbok.sch.id</p>
     </div>
 
@@ -31,7 +31,7 @@
             <td>: {{ $user->nama_lengkap }}</td>
         </tr>
         <tr>
-            <td class="bio-label">NISN</td>
+            <td class="bio-label">NISN / NIP</td>
             <td>: {{ $user->nomor_induk }}</td>
         </tr>
         <tr>
@@ -53,11 +53,11 @@
             <tr>
                 <th style="width: 24px;">No</th>
                 <th>Kode Tiket</th>
-                <th>Ajang & Cabang Lomba</th>
-                <th>Tingkat</th>
+                <th>Ajang &amp; Cabang Lomba</th>
+                <th>Rumpun &amp; Tingkat</th>
                 <th>Capaian</th>
+                <th>Status Kurasi</th>
                 <th>Tanggal</th>
-                <th style="width: 45px;">Poin</th>
             </tr>
         </thead>
         <tbody>
@@ -67,12 +67,15 @@
                     <td>{{ $item->kode_tiket }}</td>
                     <td>
                         <strong>{{ $item->cabang_lomba }}</strong><br>
-                        {{ $item->ajang->nama_ajang }}
+                        {{ $item->ajang->nama_ajang }} ({{ $item->kepesertaan }})
                     </td>
-                    <td>{{ $item->ajang->tingkat }}</td>
-                    <td>{{ $item->capaian }}</td>
+                    <td>
+                        {{ $item->rumpun_label }}<br>
+                        {{ $item->tingkat_label }}
+                    </td>
+                    <td><strong>{{ $item->capaian }}</strong></td>
+                    <td>{{ $item->kategori_kurasi_label }}</td>
                     <td>{{ $item->tanggal_sertifikat->format('d/m/Y') }}</td>
-                    <td style="text-align: center;"><strong>{{ $item->poin }}</strong></td>
                 </tr>
             @empty
                 <tr>
@@ -83,7 +86,11 @@
     </table>
 
     <div class="summary">
-        Total Prestasi Terkurasi: {{ $prestasi->count() }} &nbsp;|&nbsp; Total Poin Portofolio: {{ $totalPoin }}
+        Total Prestasi Terkurasi: {{ $prestasi->count() }}
+        &nbsp;|&nbsp; Emas: {{ $medali['emas'] }}
+        &nbsp;|&nbsp; Perak: {{ $medali['perak'] }}
+        &nbsp;|&nbsp; Perunggu: {{ $medali['perunggu'] }}
+        &nbsp;|&nbsp; Lainnya: {{ $medali['lainnya'] }}
     </div>
 
     <table class="footer">

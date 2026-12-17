@@ -29,8 +29,8 @@
                                 <th class="px-6 py-3">Tiket</th>
                                 <th class="px-6 py-3">Ajang & Cabang</th>
                                 <th class="px-6 py-3">Tingkat / Capaian</th>
-                                <th class="px-6 py-3 text-center">Poin</th>
                                 <th class="px-6 py-3">Status Kurasi</th>
+                                <th class="px-6 py-3">Tahap</th>
                                 <th class="px-6 py-3">SIMT</th>
                                 <th class="px-6 py-3 text-right">Aksi</th>
                             </tr>
@@ -45,9 +45,9 @@
                                     </td>
                                     <td class="px-6 py-3">
                                         <span class="block text-slate-800 font-medium">{{ $item->capaian }}</span>
-                                        <span class="text-xs text-slate-500">{{ $item->ajang->tingkat }} • {{ $item->ajang->bidang }}</span>
+                                        <span class="text-xs text-slate-500">{{ $item->tingkat_label }} • {{ $item->rumpun_label }}</span>
                                     </td>
-                                    <td class="px-6 py-3 text-center font-bold text-indigo-700">{{ $item->poin }}</td>
+                                    <td class="px-6 py-3 text-xs font-semibold text-indigo-700">{{ $item->kategori_kurasi_label }}</td>
                                     <td class="px-6 py-3">
                                         <span class="text-xs font-semibold px-2.5 py-1 rounded-full border {{ $item->status_badge_class }}">
                                             {{ $item->status_label }}
@@ -61,7 +61,7 @@
                                     </td>
                                     <td class="px-6 py-3 text-right space-x-2 whitespace-nowrap">
                                         <a href="{{ route('siswa.prestasi.show', $item) }}" class="text-indigo-700 font-semibold hover:underline text-xs">Detail</a>
-                                        @if (in_array($item->status_kurasi, ['perlu_revisi', 'menunggu_pembina']))
+                                        @if (auth()->user()->can('update', $item))
                                             <a href="{{ route('siswa.prestasi.edit', $item) }}" class="text-amber-700 font-semibold hover:underline text-xs">Edit</a>
                                         @endif
                                     </td>

@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\LogKurasi;
 use App\Models\PengajuanPrestasi;
 use App\Models\SinkronSimt;
+use App\Models\User;
+use App\Notifications\StatusPrestasiNotification;
 use App\Services\PoinCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\View\View;
 
 class VerifikasiController extends Controller
@@ -39,7 +42,7 @@ class VerifikasiController extends Controller
     {
         $this->authorize('view', $prestasi);
 
-        $prestasi->load(['user', 'ajang', 'logKurasi.kurator', 'sinkronSimt']);
+        $prestasi->load(['user', 'ajang', 'anggotaUsers', 'logKurasi.kurator', 'sinkronSimt']);
         $tingkat = $prestasi->tingkat_prestasi ?: $prestasi->ajang->tingkat;
         $poinRekomendasi = PoinCalculator::hitung($tingkat, $prestasi->capaian);
         $matrix = PoinCalculator::matrix();
@@ -61,12 +64,25 @@ class VerifikasiController extends Controller
             return back()->withErrors(['catatan' => 'Catatan revisi wajib diisi saat mengembalikan berkas.']);
         }
 
+        $prestasi->loadMissing(['user', 'anggotaUsers']);
+
         if ($validated['aksi'] === 'teruskan_kurator') {
             abort_unless($user->hasAnyRole(['pembina', 'admin']), 403);
             $prestasi->update([
                 'status_kurasi' => PengajuanPrestasi::STATUS_MENUNGGU_KURATOR,
                 'catatan_revisi' => null,
             ]);
+
+            $kurators = User::role('kurator')->get();
+            if ($kurators->isNotEmpty()) {
+                Notification::send($kurators, new StatusPrestasiNotification(
+                    $prestasi,
+                    'Berkas Menunggu Kurator',
+                    "Tiket {$prestasi->kode_tiket} ({$prestasi->cabang_lomba}) telah diteruskan oleh pembina.",
+                    'teruskan_kurator',
+                    route('verifikasi.show', $prestasi)
+                ));
+            }
         } elseif ($validated['aksi'] === 'terkurasi') {
             abort_unless($user->hasAnyRole(['kurator', 'admin']), 403);
             $tingkat = $prestasi->tingkat_prestasi ?: $prestasi->ajang->tingkat;
@@ -84,12 +100,30 @@ class VerifikasiController extends Controller
                 ['pengajuan_id' => $prestasi->id],
                 ['status_nasional' => 'belum_sinkron']
             );
+
+            $recipients = collect([$prestasi->user])->merge($prestasi->anggotaUsers)->filter()->unique('id');
+            Notification::send($recipients, new StatusPrestasiNotification(
+                $prestasi,
+                'Prestasi Lolos Kurasi',
+                "Selamat! Prestasi {$prestasi->cabang_lomba} ({$prestasi->kode_tiket}) telah disetujui & terkurasi.",
+                'terkurasi',
+                route('siswa.prestasi.show', $prestasi)
+            ));
         } else {
             abort_unless($user->hasAnyRole(['pembina', 'kurator', 'admin']), 403);
             $prestasi->update([
                 'status_kurasi' => PengajuanPrestasi::STATUS_PERLU_REVISI,
                 'catatan_revisi' => $validated['catatan'],
             ]);
+
+            $recipients = collect([$prestasi->user])->merge($prestasi->anggotaUsers)->filter()->unique('id');
+            Notification::send($recipients, new StatusPrestasiNotification(
+                $prestasi,
+                'Pengajuan Perlu Revisi',
+                "Berkas {$prestasi->kode_tiket} dikembalikan untuk revisi: {$validated['catatan']}",
+                'perlu_revisi',
+                route('siswa.prestasi.edit', $prestasi)
+            ));
         }
 
         LogKurasi::create([

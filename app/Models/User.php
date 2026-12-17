@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -48,6 +50,18 @@ class User extends Authenticatable
     public function pengajuanPrestasi(): HasMany
     {
         return $this->hasMany(PengajuanPrestasi::class);
+    }
+
+    public function prestasiTim(): BelongsToMany
+    {
+        return $this->belongsToMany(PengajuanPrestasi::class, 'pengajuan_prestasi_anggota', 'user_id', 'pengajuan_id')
+            ->withPivot('peran')
+            ->withTimestamps();
+    }
+
+    public function semuaPrestasiQuery(): Builder
+    {
+        return PengajuanPrestasi::forUser($this);
     }
 
     public function prestasiTerkurasi(): HasMany

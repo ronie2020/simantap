@@ -5,9 +5,20 @@
                 <h2 class="font-bold text-xl text-slate-900">Detail Tiket {{ $prestasi->kode_tiket }}</h2>
                 <p class="text-xs text-slate-500 mt-0.5">{{ $prestasi->ajang->nama_ajang }} — {{ $prestasi->cabang_lomba }}</p>
             </div>
-            <span class="text-xs font-semibold px-3 py-1.5 rounded-full border {{ $prestasi->status_badge_class }}">
-                {{ $prestasi->status_label }}
-            </span>
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold px-3 py-1.5 rounded-full border {{ $prestasi->status_badge_class }}">
+                    {{ $prestasi->status_label }}
+                </span>
+                @can('delete', $prestasi)
+                    <form method="POST" action="{{ route('siswa.prestasi.destroy', $prestasi) }}" onsubmit="return confirm('Yakin ingin menghapus pengajuan {{ $prestasi->kode_tiket }}?');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-semibold">
+                            Hapus
+                        </button>
+                    </form>
+                @endcan
+            </div>
         </div>
     </x-slot>
 
@@ -23,9 +34,11 @@
                 <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm">
                     <p class="font-bold">Catatan Revisi dari Pemeriksa:</p>
                     <p class="mt-1">{{ $prestasi->catatan_revisi }}</p>
-                    <a href="{{ route('siswa.prestasi.edit', $prestasi) }}" class="inline-block mt-3 px-4 py-1.5 rounded-lg bg-rose-700 text-white text-xs font-semibold hover:bg-rose-800">
-                        Perbaiki Berkas Sekarang
-                    </a>
+                    @can('update', $prestasi)
+                        <a href="{{ route('siswa.prestasi.edit', $prestasi) }}" class="inline-block mt-3 px-4 py-1.5 rounded-lg bg-rose-700 text-white text-xs font-semibold hover:bg-rose-800">
+                            Perbaiki Berkas Sekarang
+                        </a>
+                    @endcan
                 </div>
             @endif
 
@@ -57,7 +70,7 @@
                 <dl class="space-y-3">
                     <div>
                         <dt class="text-xs text-slate-500">Pembagian Lomba</dt>
-                        <dd class="text-slate-800">{{ $prestasi->pembagian_lomba ?? 'Murid / Peserta Didik / Siswa' }}</dd>
+                        <dd class="text-slate-800">{{ $prestasi->pembagian_label }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs text-slate-500">Capaian / Kepesertaan</dt>
@@ -80,16 +93,12 @@
                     @endif
                     <div>
                         <dt class="text-xs text-slate-500">Rumpun Talenta / Tingkatan Prestasi</dt>
-                        <dd class="text-slate-800">
-                            {{ $prestasi->rumpun_talenta ?: $prestasi->ajang->bidang }}
-                            •
-                            {{ $prestasi->tingkat_prestasi ?: $prestasi->ajang->tingkat }}
-                        </dd>
+                        <dd class="text-slate-800">{{ $prestasi->rumpun_label }} • {{ $prestasi->tingkat_label }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs text-slate-500">Status Kurasi &amp; Jenis Ajang</dt>
                         <dd class="text-slate-800">
-                            <span class="font-semibold">{{ $prestasi->kategori_kurasi ?? 'Terkurasi Sekolah' }}</span>
+                            <span class="font-semibold text-indigo-700">{{ $prestasi->kategori_kurasi_label }}</span>
                             • {{ $prestasi->jenis_ajang ?? 'Ajang Kompetisi' }}
                         </dd>
                     </div>
@@ -98,23 +107,34 @@
                         <dd class="text-slate-800">{{ $prestasi->tanggal_sertifikat->format('d F Y') }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs text-slate-500">Poin Portofolio</dt>
-                        <dd class="font-extrabold text-indigo-700 text-lg">{{ $prestasi->poin }} poin</dd>
+                        <dt class="text-xs text-slate-500">Status Pelaporan SIMT</dt>
+                        <dd class="font-semibold text-slate-900">
+                            {{ $prestasi->sinkronSimt?->status_label ?? 'Belum Sinkron' }}
+                            @if ($prestasi->sinkronSimt?->nomor_registrasi_kr)
+                                <span class="text-emerald-700 font-mono text-xs ml-1">({{ $prestasi->sinkronSimt->nomor_registrasi_kr }})</span>
+                            @endif
+                        </dd>
                     </div>
                 </dl>
 
                 <div class="space-y-3">
                     <p class="text-xs font-bold text-slate-500 uppercase">Dokumen Terunggah</p>
-                    <a href="{{ Storage::url($prestasi->file_sertifikat) }}" target="_blank" class="block p-3 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-800 font-semibold hover:bg-indigo-100">
-                        Lihat Sertifikat / Piagam →
-                    </a>
-                    @if ($prestasi->file_sk)
-                        <a href="{{ Storage::url($prestasi->file_sk) }}" target="_blank" class="block p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-medium hover:bg-slate-100">
+                    @if ($prestasi->hasBerkas('sertifikat'))
+                        <a href="{{ route('berkas.show', [$prestasi, 'sertifikat']) }}" target="_blank" class="block p-3 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-800 font-semibold hover:bg-indigo-100">
+                            Lihat Sertifikat / Piagam →
+                        </a>
+                    @else
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                            Berkas sertifikat tidak tersedia di penyimpanan.
+                        </div>
+                    @endif
+                    @if ($prestasi->hasBerkas('sk'))
+                        <a href="{{ route('berkas.show', [$prestasi, 'sk']) }}" target="_blank" class="block p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-medium hover:bg-slate-100">
                             Lihat SK / Surat Tugas →
                         </a>
                     @endif
-                    @if ($prestasi->foto_kegiatan)
-                        <a href="{{ Storage::url($prestasi->foto_kegiatan) }}" target="_blank" class="block p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-medium hover:bg-slate-100">
+                    @if ($prestasi->hasBerkas('foto'))
+                        <a href="{{ route('berkas.show', [$prestasi, 'foto']) }}" target="_blank" class="block p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-medium hover:bg-slate-100">
                             Lihat Foto Kegiatan →
                         </a>
                     @endif

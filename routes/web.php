@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\Siswa\PrestasiController;
@@ -25,6 +26,14 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    Route::get('/berkas/{prestasi}/{jenis}', [PrestasiController::class, 'berkas'])
+        ->whereNumber('prestasi')
+        ->whereIn('jenis', ['sertifikat', 'sk', 'foto'])
+        ->name('berkas.show');
+
+    Route::get('/notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->name('notifikasi.baca');
+    Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.bacaSemua');
+
     // Modul Ruang Siswa (dapat diakses siswa & admin untuk uji coba)
     Route::prefix('siswa')->name('siswa.')->group(function () {
         Route::get('/prestasi', [PrestasiController::class, 'index'])->name('prestasi.index');
@@ -34,6 +43,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/prestasi/{prestasi}', [PrestasiController::class, 'show'])->name('prestasi.show');
         Route::get('/prestasi/{prestasi}/edit', [PrestasiController::class, 'edit'])->name('prestasi.edit');
         Route::put('/prestasi/{prestasi}', [PrestasiController::class, 'update'])->name('prestasi.update');
+        Route::delete('/prestasi/{prestasi}', [PrestasiController::class, 'destroy'])->name('prestasi.destroy');
     });
 
     // Modul Ruang Pembina & Kurator
@@ -55,6 +65,9 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('/siswa', [AdminController::class, 'siswaIndex'])->name('siswa.index');
         Route::post('/siswa/import', [AdminController::class, 'siswaImport'])->name('siswa.import');
+        Route::post('/users', [AdminController::class, 'userStore'])->name('users.store');
+        Route::put('/users/{user}', [AdminController::class, 'userUpdate'])->name('users.update');
+        Route::delete('/users/{user}', [AdminController::class, 'userDestroy'])->name('users.destroy');
     });
 });
 

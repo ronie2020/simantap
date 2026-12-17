@@ -147,7 +147,7 @@
                 <div>
                     <span class="text-xs font-bold uppercase tracking-wider text-[#1565C0]">Etalase Capaian Siswa</span>
                     <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900">Prestasi Terkurasi SMPN 3 Lakbok</h2>
-                    @if ($q || $bidang || $tingkat)
+                    @if ($q || $bidang || $tingkat || $pembagian)
                         <p class="text-xs text-slate-500 mt-1">
                             Menampilkan {{ $prestasi->total() }} hasil filter
                             @if ($q) untuk "<strong>{{ $q }}</strong>" @endif
@@ -156,24 +156,38 @@
                     @endif
                 </div>
 
-                <!-- Filter Bidang Talenta -->
-                <div class="flex flex-wrap gap-2">
-                    @php
-                        $bidangFilters = [
-                            '' => 'Semua Rumpun',
-                            'Sains, Riset, dan Inovasi' => 'Sains, Riset & Inovasi',
-                            'Olahraga dan Ketangkasan' => 'Olahraga & Ketangkasan',
-                            'Seni Budaya' => 'Seni Budaya',
-                            'Bahasa dan Sastra' => 'Bahasa & Sastra',
-                            'Keagamaan' => 'Keagamaan',
-                        ];
-                    @endphp
-                    @foreach ($bidangFilters as $val => $label)
-                        <a href="{{ route('public.index', array_filter(['q' => $q, 'bidang' => $val, 'tingkat' => $tingkat])) }}"
-                           class="px-3.5 py-2 rounded-xl text-xs font-bold transition {{ $bidang === $val ? 'bg-[#0B3B8C] text-white shadow' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50' }}">
-                            {{ $label }}
-                        </a>
-                    @endforeach
+                <!-- Filter Bidang Talenta & Pembagian Lomba -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <div class="flex flex-wrap gap-2">
+                        @php
+                            $bidangFilters = [
+                                '' => 'Semua Rumpun',
+                                'Sains, Riset, dan Inovasi' => 'Sains, Riset & Inovasi',
+                                'Olahraga dan Ketangkasan' => 'Olahraga & Ketangkasan',
+                                'Seni Budaya' => 'Seni Budaya',
+                                'Bahasa dan Sastra' => 'Bahasa & Sastra',
+                                'Keagamaan' => 'Keagamaan',
+                            ];
+                        @endphp
+                        @foreach ($bidangFilters as $val => $label)
+                            <a href="{{ route('public.index', array_filter(['q' => $q, 'bidang' => $val, 'tingkat' => $tingkat, 'pembagian' => $pembagian])) }}"
+                               class="px-3.5 py-2 rounded-xl text-xs font-bold transition {{ $bidang === $val ? 'bg-[#0B3B8C] text-white shadow' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50' }}">
+                                {{ $label }}
+                            </a>
+                        @endforeach
+                    </div>
+
+                    <form method="GET" action="{{ route('public.index') }}" class="flex items-center gap-2">
+                        @if ($q)<input type="hidden" name="q" value="{{ $q }}">@endif
+                        @if ($bidang)<input type="hidden" name="bidang" value="{{ $bidang }}">@endif
+                        @if ($tingkat)<input type="hidden" name="tingkat" value="{{ $tingkat }}">@endif
+                        <select name="pembagian" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-white">
+                            <option value="">Semua Pembagian Lomba</option>
+                            @foreach ($pembagianList as $p)
+                                <option value="{{ $p }}" @selected($pembagian === $p)>{{ $p }}</option>
+                            @endforeach
+                        </select>
+                    </form>
                 </div>
             </div>
 
@@ -187,8 +201,8 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     @foreach ($prestasi as $item)
                         @php
-                            $bidangLabel = $item->rumpun_talenta ?: $item->ajang->bidang;
-                            $tingkatLabel = $item->tingkat_prestasi ?: $item->ajang->tingkat;
+                            $bidangLabel = $item->rumpun_label;
+                            $tingkatLabel = $item->tingkat_label;
                             $badgeColor = match ($bidangLabel) {
                                 'Sains', 'Sains, Riset, dan Inovasi' => 'bg-blue-100 text-blue-800',
                                 'Seni', 'Seni Budaya' => 'bg-rose-100 text-rose-800',
@@ -204,8 +218,8 @@
                                     <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg {{ $badgeColor }}">
                                         {{ $bidangLabel }} • {{ $tingkatLabel }}
                                     </span>
-                                    <span class="text-xs font-extrabold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
-                                        +{{ $item->poin }} Poin
+                                    <span class="text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+                                        {{ $item->jenis_ajang ?? 'Ajang Kompetisi' }}
                                     </span>
                                 </div>
                                 <div class="inline-block text-xs font-extrabold text-[#0B3B8C] bg-blue-50/80 px-2.5 py-0.5 rounded mb-2">

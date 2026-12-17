@@ -144,7 +144,7 @@
 
                         <div>
                             <x-input-label for="ketua_tim" value="Nama Ketua Tim" />
-                            <x-text-input id="ketua_tim" name="ketua_tim" type="text" class="mt-1 block w-full bg-white" :value="old('ketua_tim', $prestasi->ketua_tim ?? auth()->user()->nama_lengkap)" x-bind:required="kepesertaan === 'Beregu/Tim'" />
+                            <x-text-input id="ketua_tim" name="ketua_tim" type="text" list="daftar-siswa-list" class="mt-1 block w-full bg-white" :value="old('ketua_tim', $prestasi->ketua_tim ?? auth()->user()->nama_lengkap)" x-bind:required="kepesertaan === 'Beregu/Tim'" />
                             <x-input-error :messages="$errors->get('ketua_tim')" class="mt-1" />
                         </div>
 
@@ -157,7 +157,7 @@
                             </div>
                             <template x-for="(nama, index) in anggota" :key="index">
                                 <div class="flex items-center gap-2">
-                                    <input type="text" name="anggota_tim[]" x-model="anggota[index]"
+                                    <input type="text" name="anggota_tim[]" list="daftar-siswa-list" x-model="anggota[index]"
                                         class="block w-full rounded-lg border-slate-300 bg-white shadow-sm text-sm"
                                         :placeholder="'Nama Anggota ' + (index + 1)">
                                     <button type="button" @click="removeAnggota(index)" x-show="anggota.length > 1"
@@ -166,6 +166,11 @@
                                     </button>
                                 </div>
                             </template>
+                            <datalist id="daftar-siswa-list">
+                                @foreach ($daftarSiswa as $ds)
+                                    <option value="{{ $ds->nama_lengkap }}">{{ $ds->nomor_induk }}{{ $ds->kelas ? ' • Kelas '.$ds->kelas : '' }}</option>
+                                @endforeach
+                            </datalist>
                         </div>
                     </div>
 

@@ -50,28 +50,43 @@
                         <dd class="col-span-2 text-slate-800">{{ $prestasi->user->nomor_induk }} @if ($prestasi->user->kelas) / Kelas {{ $prestasi->user->kelas }} @endif</dd>
                     </div>
                     <div class="py-3 grid grid-cols-3 gap-2">
+                        <dt class="text-slate-500">Pembagian Lomba</dt>
+                        <dd class="col-span-2 text-slate-800">{{ $prestasi->pembagian_label }}</dd>
+                    </div>
+                    <div class="py-3 grid grid-cols-3 gap-2">
                         <dt class="text-slate-500">Ajang Lomba</dt>
-                        <dd class="col-span-2 text-slate-800 font-medium">{{ $prestasi->ajang->nama_ajang }}</dd>
+                        <dd class="col-span-2 text-slate-800 font-medium">{{ $prestasi->ajang->nama_ajang }} ({{ $prestasi->jenis_ajang ?? 'Ajang Kompetisi' }})</dd>
                     </div>
                     <div class="py-3 grid grid-cols-3 gap-2">
                         <dt class="text-slate-500">Penyelenggara</dt>
                         <dd class="col-span-2 text-slate-800">{{ $prestasi->ajang->penyelenggara }}</dd>
                     </div>
                     <div class="py-3 grid grid-cols-3 gap-2">
-                        <dt class="text-slate-500">Cabang / Bidang / Tingkat</dt>
-                        <dd class="col-span-2 text-slate-800">{{ $prestasi->cabang_lomba }} — {{ $prestasi->ajang->bidang }} ({{ $prestasi->ajang->tingkat }})</dd>
+                        <dt class="text-slate-500">Cabang / Rumpun / Tingkat</dt>
+                        <dd class="col-span-2 text-slate-800">{{ $prestasi->cabang_lomba }} — {{ $prestasi->rumpun_label }} ({{ $prestasi->tingkat_label }})</dd>
                     </div>
                     <div class="py-3 grid grid-cols-3 gap-2">
                         <dt class="text-slate-500">Capaian / Kepesertaan</dt>
                         <dd class="col-span-2 font-semibold text-indigo-700">{{ $prestasi->capaian }} ({{ $prestasi->kepesertaan }})</dd>
                     </div>
+                    @if ($prestasi->kepesertaan === 'Beregu/Tim' && ($prestasi->ketua_tim || ! empty($prestasi->anggota_tim)))
+                        <div class="py-3 grid grid-cols-3 gap-2">
+                            <dt class="text-slate-500">Anggota Tim</dt>
+                            <dd class="col-span-2 text-slate-800">
+                                <span class="font-semibold">Ketua: {{ $prestasi->ketua_tim ?? '-' }}</span>
+                                @if (! empty($prestasi->anggota_tim))
+                                    <span class="block text-xs text-slate-600 mt-0.5">Anggota: {{ implode(', ', $prestasi->anggota_tim) }}</span>
+                                @endif
+                            </dd>
+                        </div>
+                    @endif
                     <div class="py-3 grid grid-cols-3 gap-2">
                         <dt class="text-slate-500">Tanggal Sertifikat</dt>
                         <dd class="col-span-2 text-slate-800">{{ $prestasi->tanggal_sertifikat->format('d F Y') }}</dd>
                     </div>
                     <div class="py-3 grid grid-cols-3 gap-2">
-                        <dt class="text-slate-500">Poin Portofolio</dt>
-                        <dd class="col-span-2 font-bold text-slate-900">{{ $prestasi->poin }} poin</dd>
+                        <dt class="text-slate-500">Status Kurasi</dt>
+                        <dd class="col-span-2 font-bold text-indigo-700">{{ $prestasi->kategori_kurasi_label }}</dd>
                     </div>
                 </dl>
 

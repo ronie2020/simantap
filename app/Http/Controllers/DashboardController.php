@@ -26,19 +26,24 @@ class DashboardController extends Controller
             'simt_terdaftar' => SinkronSimt::where('status_nasional', 'terdaftar')->count(),
         ];
 
+        $userPrestasi = PengajuanPrestasi::forUser($user)->get();
+        $userTerkurasi = $userPrestasi->where('status_kurasi', PengajuanPrestasi::STATUS_TERKURASI);
+
         $siswaStats = [
-            'total' => $user->pengajuanPrestasi()->count(),
-            'terkurasi' => $user->pengajuanPrestasi()->where('status_kurasi', PengajuanPrestasi::STATUS_TERKURASI)->count(),
-            'proses' => $user->pengajuanPrestasi()->whereIn('status_kurasi', [
+            'total' => $userPrestasi->count(),
+            'terkurasi' => $userTerkurasi->count(),
+            'proses' => $userPrestasi->whereIn('status_kurasi', [
                 PengajuanPrestasi::STATUS_MENUNGGU_PEMBINA,
                 PengajuanPrestasi::STATUS_MENUNGGU_KURATOR,
             ])->count(),
-            'revisi' => $user->pengajuanPrestasi()->where('status_kurasi', PengajuanPrestasi::STATUS_PERLU_REVISI)->count(),
-            'poin' => (int) $user->prestasiTerkurasi()->sum('poin'),
+            'revisi' => $userPrestasi->where('status_kurasi', PengajuanPrestasi::STATUS_PERLU_REVISI)->count(),
+            'emas' => $userTerkurasi->whereIn('capaian', ['Juara 1', 'Medali Emas'])->count(),
+            'perak' => $userTerkurasi->whereIn('capaian', ['Juara 2', 'Medali Perak'])->count(),
+            'perunggu' => $userTerkurasi->whereIn('capaian', ['Juara 3', 'Medali Perunggu'])->count(),
         ];
 
-        $riwayatTerbaru = $user->pengajuanPrestasi()
-            ->with('ajang')
+        $riwayatTerbaru = PengajuanPrestasi::forUser($user)
+            ->with(['ajang', 'user', 'anggotaUsers'])
             ->latest()
             ->take(5)
             ->get();

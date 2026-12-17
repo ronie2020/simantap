@@ -73,7 +73,7 @@
                                         <p class="font-bold">
                                             <i class="fa-solid {{ $stepKurator ? 'fa-circle-check text-emerald-600' : ($st === 'menunggu_kurator' ? 'fa-clock text-amber-600' : 'fa-hourglass-half') }} mr-1"></i>3. Kurasi
                                         </p>
-                                        <p class="text-[11px] opacity-80 mt-0.5">{{ $stepKurator ? "Lolos (+{$hasilTiket->poin} Poin)" : 'Menunggu kurator' }}</p>
+                                        <p class="text-[11px] opacity-80 mt-0.5">{{ $stepKurator ? "Lolos ({$hasilTiket->kategori_kurasi_label})" : 'Menunggu kurator' }}</p>
                                     </div>
                                     <div class="p-3 rounded-xl {{ $isSimt ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-slate-100 border-slate-200 text-slate-500' }}">
                                         <p class="font-bold">
@@ -122,9 +122,11 @@
                         @forelse ($ajangResmi as $a)
                             @php
                                 $pill = match ($a->bidang) {
-                                    'Sains' => 'bg-blue-100 text-blue-800',
-                                    'Seni' => 'bg-rose-100 text-rose-800',
-                                    'Olahraga' => 'bg-emerald-100 text-emerald-800',
+                                    'Sains', 'Sains, Riset, dan Inovasi' => 'bg-blue-100 text-blue-800',
+                                    'Seni', 'Seni Budaya' => 'bg-rose-100 text-rose-800',
+                                    'Olahraga', 'Olahraga dan Ketangkasan' => 'bg-emerald-100 text-emerald-800',
+                                    'Bahasa dan Sastra' => 'bg-purple-100 text-purple-800',
+                                    'Keagamaan' => 'bg-teal-100 text-teal-800',
                                     default => 'bg-slate-100 text-slate-700',
                                 };
                             @endphp
