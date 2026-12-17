@@ -85,7 +85,11 @@ class SimantapFlowTest extends TestCase
         $this->actingAs($siswaLain)->get("/siswa/prestasi/{$prestasi->id}")->assertForbidden();
         $this->actingAs($siswaLain)->get("/siswa/prestasi/{$prestasi->id}/edit")->assertForbidden();
 
-        // 3. Pembina meneruskan ke kurator
+        // 3. Admin / Pembina dapat membuka halaman Periksa (/verifikasi/{id}) dan meneruskan ke kurator
+        $this->actingAs($admin)->get("/verifikasi/{$prestasi->id}")
+            ->assertOk()
+            ->assertSee('Pemeriksaan Berkas');
+
         $this->actingAs($pembina)->post("/verifikasi/{$prestasi->id}/proses", [
             'aksi' => 'teruskan_kurator',
             'catatan' => 'Berkas lengkap.',

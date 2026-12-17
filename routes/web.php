@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [PublicController::class, 'index'])->name('public.index');
 Route::get('/tentang', [PublicController::class, 'tentang'])->name('public.tentang');
 Route::get('/kurasi-ajang', [PublicController::class, 'kurasiAjang'])->name('public.kurasi');
-Route::get('/verifikasi/{kode_tiket}', [PublicController::class, 'verifikasi'])->name('public.verifikasi');
+Route::get('/verifikasi/{kode_tiket}', [PublicController::class, 'verifikasi'])
+    ->where('kode_tiket', '(?![0-9]+$)[A-Za-z0-9\-]+')
+    ->name('public.verifikasi');
 Route::get('/klasemen', [PublicController::class, 'klasemen'])->name('public.klasemen');
 
 // Area Terautentikasi
@@ -37,8 +39,8 @@ Route::middleware(['auth'])->group(function () {
     // Modul Ruang Pembina & Kurator
     Route::middleware(['role:pembina|kurator|admin'])->prefix('verifikasi')->name('verifikasi.')->group(function () {
         Route::get('/', [VerifikasiController::class, 'index'])->name('index');
-        Route::get('/{prestasi}', [VerifikasiController::class, 'show'])->name('show');
-        Route::post('/{prestasi}/proses', [VerifikasiController::class, 'proses'])->name('proses');
+        Route::get('/{prestasi}', [VerifikasiController::class, 'show'])->whereNumber('prestasi')->name('show');
+        Route::post('/{prestasi}/proses', [VerifikasiController::class, 'proses'])->whereNumber('prestasi')->name('proses');
     });
 
     // Modul Ruang Operator SIMT & Admin
