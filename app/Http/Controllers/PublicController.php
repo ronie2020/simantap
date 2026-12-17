@@ -141,52 +141,77 @@ class PublicController extends Controller
     {
         $filterBidang = trim((string) $request->input('bidang', ''));
 
-        $leaderboard = User::role('siswa')
-            ->whereHas('prestasiTerkurasi', function ($q) use ($filterBidang) {
-                if ($filterBidang !== '') {
-                    $q->whereHas('ajang', fn ($a) => $a->where('bidang', $filterBidang));
-                }
-            })
-            ->withCount(['prestasiTerkurasi as jumlah_prestasi' => function ($q) use ($filterBidang) {
-                if ($filterBidang !== '') {
-                    $q->whereHas('ajang', fn ($a) => $a->where('bidang', $filterBidang));
-                }
-            }])
-            ->withSum(['prestasiTerkurasi as total_poin' => function ($q) use ($filterBidang) {
-                if ($filterBidang !== '') {
-                    $q->whereHas('ajang', fn ($a) => $a->where('bidang', $filterBidang));
-                }
-            }], 'poin')
-            ->orderByDesc('total_poin')
-            ->orderByDesc('jumlah_prestasi')
-            ->take(25)
-            ->get();
+        $rumpunMap = [
+            'Sains, Riset, dan Inovasi' => ['Sains, Riset, dan Inovasi', 'Sains'],
+            'Olahraga dan Ketangkasan' => ['Olahraga dan Ketangkasan', 'Olahraga'],
+            'Seni Budaya' => ['Seni Budaya', 'Seni'],
+            'Bahasa dan Sastra' => ['Bahasa dan Sastra'],
+            'Keagamaan' => ['Keagamaan'],
+        ];
 
-        $totalCurated = PengajuanPrestasi::where('status_kurasi', PengajuanPrestasi::STATUS_TERKURASI)->count();
-
-        $rekapBidang = PengajuanPrestasi::where('status_kurasi', PengajuanPrestasi::STATUS_TERKURASI)
-            ->join('master_ajang', 'pengajuan_prestasi.ajang_id', '=', 'master_ajang.id')
-            ->select('master_ajang.bidang', DB::raw('COUNT(*) as total'), DB::raw('SUM(pengajuan_prestasi.poin) as total_poin'))
-            ->groupBy('master_ajang.bidang')
-            ->orderByDesc('total')
-            ->get();
-
-        $prestasiKelas = PengajuanPrestasi::with('user')
+        $allCurated = PengajuanPrestasi::with(['user', 'ajang'])
             ->where('status_kurasi', PengajuanPrestasi::STATUS_TERKURASI)
             ->get();
 
-        $rekapJenjang = [
-            'VII' => $prestasiKelas->filter(fn ($p) => str_starts_with((string) ($p->user->kelas ?? ''), '7'))->count(),
-            'VIII' => $prestasiKelas->filter(fn ($p) => str_starts_with((string) ($p->user->kelas ?? ''), '8'))->count(),
-            'IX' => $prestasiKelas->filter(fn ($p) => str_starts_with((string) ($p->user->kelas ?? ''), '9'))->count(),
-        ];
+        $totalCurated = $allCurated->count();
+
+        $filteredCurated = $filterBidang !== ''
+            ? $allCurated->filter(function ($p) use ($filterBidang, $rumpunMap) {
+                $bidang = $p->rumpun_talenta ?: ($p->ajang->bidang ?? '');
+                $allowedKeys = $rumpunMap[$filterBidang] ?? [$filterBidang];
+
+                return in_array($bidang, $allowedKeys, true);
+            })
+            : $allCurated;
+
+        $leaderboard = $filteredCurated
+            ->filter(fn ($p) => $p->user !== null)
+            ->groupBy('user_id')
+            ->map(function ($items) {
+                $user = $items->first()->user;
+                $emas = $items->whereIn('capaian', ['Juara 1', 'Medali Emas'])->count();
+                $perak = $items->whereIn('capaian', ['Juara 2', 'Medali Perak'])->count();
+                $perunggu = $items->whereIn('capaian', ['Juara 3', 'Medali Perunggu'])->count();
+                $jumlah = $items->count();
+                $penghargaan = max(0, $jumlah - ($emas + $perak + $perunggu));
+                $terkurasiPuspresnas = $items->whereIn('kategori_kurasi', [
+                    PengajuanPrestasi::KURASI_PUSPRESNAS,
+                    PengajuanPrestasi::KURASI_KEMENDIKDASMEN,
+                ])->count();
+
+                return (object) [
+                    'user' => $user,
+                    'emas' => $emas,
+                    'perak' => $perak,
+                    'perunggu' => $perunggu,
+                    'penghargaan' => $penghargaan,
+                    'jumlah_prestasi' => $jumlah,
+                    'terkurasi_puspresnas' => $terkurasiPuspresnas,
+                ];
+            })
+            ->sort(function ($a, $b) {
+                return [$b->emas, $b->perak, $b->perunggu, $b->penghargaan, $b->jumlah_prestasi, $a->user->nama_lengkap]
+                    <=> [$a->emas, $a->perak, $a->perunggu, $a->penghargaan, $a->jumlah_prestasi, $b->user->nama_lengkap];
+            })
+            ->take(25)
+            ->values();
+
+        $rekapBidang = $allCurated
+            ->groupBy(fn ($p) => $p->rumpun_talenta ?: ($p->ajang->bidang ?? 'Lainnya'))
+            ->map(fn ($items) => $items->count());
+
+        $rekapTahun = $allCurated
+            ->groupBy(fn ($p) => $p->tanggal_sertifikat?->format('Y') ?? 'Tidak Diketahui')
+            ->map(fn ($items) => $items->count())
+            ->sortKeysDesc()
+            ->all();
 
         return view('public.klasemen', compact(
             'leaderboard',
             'filterBidang',
             'totalCurated',
             'rekapBidang',
-            'rekapJenjang'
+            'rekapTahun'
         ));
     }
 }

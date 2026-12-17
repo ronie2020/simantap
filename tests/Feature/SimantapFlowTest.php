@@ -26,7 +26,13 @@ class SimantapFlowTest extends TestCase
         $this->get('/')->assertOk()->assertSee('SIMANTAP');
         $this->get('/tentang')->assertOk()->assertSee('5 Tahapan Alur Kerja Sistem');
         $this->get('/kurasi-ajang?tiket=SIM-2026-DEMO01')->assertOk()->assertSee('SIM-2026-DEMO01');
-        $this->get('/klasemen')->assertOk()->assertSee('Klasemen');
+        $this->get('/klasemen')
+            ->assertOk()
+            ->assertSee('Klasemen Perolehan Medali')
+            ->assertSee('Sebaran Prestasi per Tahun')
+            ->assertSee('Tahun 2026')
+            ->assertDontSee('Peringkat Poin Talenta Siswa')
+            ->assertDontSee('Sebaran Prestasi per Jenjang Kelas');
         $this->get('/verifikasi/SIM-2026-DEMO01')
             ->assertOk()
             ->assertSee('SERTIFIKAT ASLI & TERKURASI', false)
