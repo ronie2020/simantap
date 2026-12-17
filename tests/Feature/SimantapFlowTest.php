@@ -60,6 +60,11 @@ class SimantapFlowTest extends TestCase
             'ajang_mode' => 'pilih',
             'ajang_id' => $ajang->id,
             'cabang_lomba' => 'IPA Terpadu',
+            'rumpun_talenta' => 'Sains, Riset, dan Inovasi',
+            'kategori_kurasi' => 'Terkurasi Sekolah',
+            'jenis_ajang' => 'Ajang Kompetisi',
+            'tingkat_prestasi' => 'Kabupaten',
+            'pembagian_lomba' => 'Murid / Peserta Didik / Siswa',
             'capaian' => 'Juara 1',
             'kepesertaan' => 'Individu',
             'tanggal_sertifikat' => now()->format('Y-m-d'),
@@ -68,6 +73,7 @@ class SimantapFlowTest extends TestCase
 
         $prestasi = PengajuanPrestasi::where('cabang_lomba', 'IPA Terpadu')->firstOrFail();
         $this->assertEquals(PengajuanPrestasi::STATUS_MENUNGGU_PEMBINA, $prestasi->status_kurasi);
+        $this->assertEquals(PengajuanPrestasi::KURASI_SEKOLAH, $prestasi->kategori_kurasi);
 
         // 2. Proteksi Policy: siswa lain tidak bisa melihat atau mengubah pengajuan ini
         $this->actingAs($siswaLain)->get("/siswa/prestasi/{$prestasi->id}")->assertForbidden();
@@ -99,7 +105,7 @@ class SimantapFlowTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
 
-        // 7. Operator menandai sinkron SIMT
+        // 7. Operator menandai sinkron SIMT -> kategori_kurasi otomatis menjadi Terkurasi Puspresnas
         $this->actingAs($admin)->post("/admin/simt/{$prestasi->id}", [
             'nomor_registrasi_kr' => 'KR-2026-9999',
             'status_nasional' => 'terdaftar',
@@ -110,5 +116,81 @@ class SimantapFlowTest extends TestCase
             'nomor_registrasi_kr' => 'KR-2026-9999',
             'status_nasional' => 'terdaftar',
         ]);
+        $this->assertEquals(PengajuanPrestasi::KURASI_PUSPRESNAS, $prestasi->fresh()->kategori_kurasi);
+    }
+
+    public function test_siswa_can_submit_team_prestasi_with_all_new_fields(): void
+    {
+        Storage::fake('public');
+
+        $siswa = User::where('nomor_induk', '0091234567')->firstOrFail();
+        $ajang = MasterAjang::firstOrFail();
+
+        $this->actingAs($siswa)->get('/siswa/prestasi/ajukan')
+            ->assertOk()
+            ->assertSee('Sains, Riset, dan Inovasi')
+            ->assertSee('Olahraga dan Ketangkasan')
+            ->assertSee('Seni Budaya')
+            ->assertSee('Bahasa dan Sastra')
+            ->assertSee('Keagamaan')
+            ->assertSee('Ajang Talenta Kemendikdasmen')
+            ->assertSee('Terkurasi Puspresnas')
+            ->assertSee('Terkurasi Sekolah')
+            ->assertSee('Kecamatan/Komisariat')
+            ->assertSee('Regional')
+            ->assertSee('Juara Harapan / Penghargaan Khusus / Honorable Mention')
+            ->assertSee('Semi Finalis')
+            ->assertSee('Kualifikasi')
+            ->assertSee('Kepala Sekolah')
+            ->assertSee('Tenaga Pendidik / Tenaga Kependidikan');
+
+        // Validasi: Beregu/Tim wajib mengisi ketua_tim
+        $this->actingAs($siswa)->post('/siswa/prestasi', [
+            'ajang_mode' => 'pilih',
+            'ajang_id' => $ajang->id,
+            'cabang_lomba' => 'Cerdas Cermat',
+            'rumpun_talenta' => 'Bahasa dan Sastra',
+            'kategori_kurasi' => 'Terkurasi Sekolah',
+            'jenis_ajang' => 'Non Kompetisi',
+            'tingkat_prestasi' => 'Regional',
+            'pembagian_lomba' => 'Murid / Peserta Didik / Siswa',
+            'capaian' => 'Juara Harapan / Penghargaan Khusus / Honorable Mention',
+            'capaian_khusus' => 'Honorable Mention',
+            'kepesertaan' => 'Beregu/Tim',
+            'ketua_tim' => '',
+            'tanggal_sertifikat' => now()->format('Y-m-d'),
+            'file_sertifikat' => UploadedFile::fake()->create('sertifikat.pdf', 120, 'application/pdf'),
+        ])->assertSessionHasErrors('ketua_tim');
+
+        // Submit lengkap dengan ketua tim & anggota tim
+        $this->actingAs($siswa)->post('/siswa/prestasi', [
+            'ajang_mode' => 'pilih',
+            'ajang_id' => $ajang->id,
+            'cabang_lomba' => 'Cerdas Cermat Tim',
+            'rumpun_talenta' => 'Bahasa dan Sastra',
+            'kategori_kurasi' => 'Terkurasi Sekolah',
+            'jenis_ajang' => 'Non Kompetisi',
+            'tingkat_prestasi' => 'Regional',
+            'pembagian_lomba' => 'Murid / Peserta Didik / Siswa',
+            'capaian' => 'Juara Harapan / Penghargaan Khusus / Honorable Mention',
+            'capaian_khusus' => 'Honorable Mention',
+            'kepesertaan' => 'Beregu/Tim',
+            'ketua_tim' => 'Aulia Rahman',
+            'anggota_tim' => ['Budi Santoso', 'Citra Dewi', ''],
+            'tanggal_sertifikat' => now()->format('Y-m-d'),
+            'file_sertifikat' => UploadedFile::fake()->create('sertifikat-tim.pdf', 120, 'application/pdf'),
+        ])->assertRedirect();
+
+        $prestasi = PengajuanPrestasi::where('cabang_lomba', 'Cerdas Cermat Tim')->firstOrFail();
+
+        $this->assertEquals('Beregu/Tim', $prestasi->kepesertaan);
+        $this->assertEquals('Aulia Rahman', $prestasi->ketua_tim);
+        $this->assertEquals(['Budi Santoso', 'Citra Dewi'], $prestasi->anggota_tim);
+        $this->assertEquals('Bahasa dan Sastra', $prestasi->rumpun_talenta);
+        $this->assertEquals('Terkurasi Sekolah', $prestasi->kategori_kurasi);
+        $this->assertEquals('Non Kompetisi', $prestasi->jenis_ajang);
+        $this->assertEquals('Regional', $prestasi->tingkat_prestasi);
+        $this->assertEquals('Murid / Peserta Didik / Siswa', $prestasi->pembagian_lomba);
+        $this->assertEquals('Honorable Mention', $prestasi->capaian);
     }
 }

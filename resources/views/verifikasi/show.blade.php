@@ -48,10 +48,23 @@
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 text-sm space-y-3">
                         <h3 class="font-bold text-slate-900 text-base">Data Klaim Prestasi</h3>
                         <div class="grid grid-cols-3 gap-2"><span class="text-slate-500">Siswa</span><span class="col-span-2 font-semibold">{{ $prestasi->user->nama_lengkap }} ({{ $prestasi->user->kelas ?? '-' }})</span></div>
-                        <div class="grid grid-cols-3 gap-2"><span class="text-slate-500">Ajang</span><span class="col-span-2 font-medium">{{ $prestasi->ajang->nama_ajang }}</span></div>
+                        <div class="grid grid-cols-3 gap-2"><span class="text-slate-500">Pembagian</span><span class="col-span-2">{{ $prestasi->pembagian_lomba ?? 'Murid / Peserta Didik / Siswa' }}</span></div>
+                        <div class="grid grid-cols-3 gap-2"><span class="text-slate-500">Ajang</span><span class="col-span-2 font-medium">{{ $prestasi->ajang->nama_ajang }} ({{ $prestasi->jenis_ajang ?? 'Ajang Kompetisi' }})</span></div>
                         <div class="grid grid-cols-3 gap-2"><span class="text-slate-500">Cabang</span><span class="col-span-2">{{ $prestasi->cabang_lomba }}</span></div>
-                        <div class="grid grid-cols-3 gap-2"><span class="text-slate-500">Tingkat</span><span class="col-span-2">{{ $prestasi->ajang->tingkat }} • {{ $prestasi->ajang->bidang }}</span></div>
+                        <div class="grid grid-cols-3 gap-2"><span class="text-slate-500">Rumpun / Tingkat</span><span class="col-span-2">{{ $prestasi->rumpun_talenta ?: $prestasi->ajang->bidang }} • {{ $prestasi->tingkat_prestasi ?: $prestasi->ajang->tingkat }}</span></div>
+                        <div class="grid grid-cols-3 gap-2"><span class="text-slate-500">Status Kurasi</span><span class="col-span-2 font-semibold text-sky-700">{{ $prestasi->kategori_kurasi ?? 'Terkurasi Sekolah' }}</span></div>
                         <div class="grid grid-cols-3 gap-2"><span class="text-slate-500">Capaian</span><span class="col-span-2 font-bold text-indigo-700">{{ $prestasi->capaian }} ({{ $prestasi->kepesertaan }})</span></div>
+                        @if ($prestasi->kepesertaan === 'Beregu/Tim' && ($prestasi->ketua_tim || ! empty($prestasi->anggota_tim)))
+                            <div class="grid grid-cols-3 gap-2">
+                                <span class="text-slate-500">Anggota Tim</span>
+                                <div class="col-span-2 text-xs text-slate-700">
+                                    <p class="font-semibold">Ketua: {{ $prestasi->ketua_tim ?? '-' }}</p>
+                                    @if (! empty($prestasi->anggota_tim))
+                                        <p class="mt-0.5">Anggota: {{ implode(', ', $prestasi->anggota_tim) }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                        @endif
                         <div class="grid grid-cols-3 gap-2"><span class="text-slate-500">Tanggal</span><span class="col-span-2">{{ $prestasi->tanggal_sertifikat->format('d F Y') }}</span></div>
                         <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
                             <span class="text-slate-500">Rekomendasi Kalkulator Poin</span>

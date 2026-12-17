@@ -40,7 +40,8 @@ class VerifikasiController extends Controller
         $this->authorize('view', $prestasi);
 
         $prestasi->load(['user', 'ajang', 'logKurasi.kurator', 'sinkronSimt']);
-        $poinRekomendasi = PoinCalculator::hitung($prestasi->ajang->tingkat, $prestasi->capaian);
+        $tingkat = $prestasi->tingkat_prestasi ?: $prestasi->ajang->tingkat;
+        $poinRekomendasi = PoinCalculator::hitung($tingkat, $prestasi->capaian);
         $matrix = PoinCalculator::matrix();
 
         return view('verifikasi.show', compact('prestasi', 'poinRekomendasi', 'matrix'));
@@ -68,9 +69,10 @@ class VerifikasiController extends Controller
             ]);
         } elseif ($validated['aksi'] === 'terkurasi') {
             abort_unless($user->hasAnyRole(['kurator', 'admin']), 403);
+            $tingkat = $prestasi->tingkat_prestasi ?: $prestasi->ajang->tingkat;
             $poinFinal = isset($validated['poin']) && $validated['poin'] !== null
                 ? (int) $validated['poin']
-                : PoinCalculator::hitung($prestasi->ajang->tingkat, $prestasi->capaian);
+                : PoinCalculator::hitung($tingkat, $prestasi->capaian);
 
             $prestasi->update([
                 'status_kurasi' => PengajuanPrestasi::STATUS_TERKURASI,

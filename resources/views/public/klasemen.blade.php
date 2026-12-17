@@ -19,10 +19,12 @@
                     </h2>
                     <form method="GET">
                         <select name="bidang" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-slate-50">
-                            <option value="">Semua Bidang Talenta</option>
-                            <option value="Sains" @selected($filterBidang === 'Sains')>Bidang Sains & Riset</option>
-                            <option value="Seni" @selected($filterBidang === 'Seni')>Bidang Seni & Budaya</option>
-                            <option value="Olahraga" @selected($filterBidang === 'Olahraga')>Bidang Olahraga</option>
+                            <option value="">Semua Rumpun Talenta</option>
+                            <option value="Sains, Riset, dan Inovasi" @selected($filterBidang === 'Sains, Riset, dan Inovasi')>Sains, Riset, dan Inovasi</option>
+                            <option value="Olahraga dan Ketangkasan" @selected($filterBidang === 'Olahraga dan Ketangkasan')>Olahraga dan Ketangkasan</option>
+                            <option value="Seni Budaya" @selected($filterBidang === 'Seni Budaya')>Seni Budaya</option>
+                            <option value="Bahasa dan Sastra" @selected($filterBidang === 'Bahasa dan Sastra')>Bahasa dan Sastra</option>
+                            <option value="Keagamaan" @selected($filterBidang === 'Keagamaan')>Keagamaan</option>
                         </select>
                     </form>
                 </div>
@@ -70,19 +72,21 @@
                 @php $denom = max($totalCurated, 1); @endphp
                 <div class="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-sm">
                     <h2 class="font-display font-bold text-lg text-slate-900 mb-1">Perbandingan Rumpun Talenta</h2>
-                    <p class="text-xs text-slate-500 mb-5">Distribusi prestasi terkurasi berdasarkan 3 bidang utama Puspresnas.</p>
+                    <p class="text-xs text-slate-500 mb-5">Distribusi prestasi terkurasi berdasarkan 5 rumpun talenta.</p>
                     <div class="space-y-4">
                         @php
                             $domains = [
-                                ['label' => 'Sains, Riset & Inovasi', 'key' => 'Sains', 'color' => 'bg-blue-600'],
-                                ['label' => 'Seni, Bahasa & Budaya', 'key' => 'Seni', 'color' => 'bg-rose-500'],
-                                ['label' => 'Olahraga & Ketangkasan', 'key' => 'Olahraga', 'color' => 'bg-emerald-500'],
+                                ['label' => 'Sains, Riset, dan Inovasi', 'keys' => ['Sains, Riset, dan Inovasi', 'Sains'], 'color' => 'bg-blue-600'],
+                                ['label' => 'Olahraga dan Ketangkasan', 'keys' => ['Olahraga dan Ketangkasan', 'Olahraga'], 'color' => 'bg-emerald-500'],
+                                ['label' => 'Seni Budaya', 'keys' => ['Seni Budaya', 'Seni'], 'color' => 'bg-rose-500'],
+                                ['label' => 'Bahasa dan Sastra', 'keys' => ['Bahasa dan Sastra'], 'color' => 'bg-purple-500'],
+                                ['label' => 'Keagamaan', 'keys' => ['Keagamaan'], 'color' => 'bg-teal-500'],
                             ];
                             $mapBidang = $rekapBidang->keyBy('bidang');
                         @endphp
                         @foreach ($domains as $d)
                             @php
-                                $cnt = (int) ($mapBidang[$d['key']]->total ?? 0);
+                                $cnt = collect($d['keys'])->sum(fn ($k) => (int) ($mapBidang[$k]->total ?? 0));
                                 $pct = (int) round(($cnt / $denom) * 100);
                             @endphp
                             <div>

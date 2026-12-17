@@ -56,12 +56,42 @@
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
                 <dl class="space-y-3">
                     <div>
+                        <dt class="text-xs text-slate-500">Pembagian Lomba</dt>
+                        <dd class="text-slate-800">{{ $prestasi->pembagian_lomba ?? 'Murid / Peserta Didik / Siswa' }}</dd>
+                    </div>
+                    <div>
                         <dt class="text-xs text-slate-500">Capaian / Kepesertaan</dt>
                         <dd class="font-semibold text-slate-900">{{ $prestasi->capaian }} ({{ $prestasi->kepesertaan }})</dd>
                     </div>
+                    @if ($prestasi->kepesertaan === 'Beregu/Tim' && ($prestasi->ketua_tim || ! empty($prestasi->anggota_tim)))
+                        <div>
+                            <dt class="text-xs text-slate-500">Tim (Ketua &amp; Anggota)</dt>
+                            <dd class="text-slate-800">
+                                <p class="font-semibold">Ketua: {{ $prestasi->ketua_tim ?? '-' }}</p>
+                                @if (! empty($prestasi->anggota_tim))
+                                    <ul class="list-disc list-inside text-xs text-slate-600 mt-1">
+                                        @foreach ($prestasi->anggota_tim as $anggota)
+                                            <li>{{ $anggota }}</li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            </dd>
+                        </div>
+                    @endif
                     <div>
-                        <dt class="text-xs text-slate-500">Bidang / Tingkat</dt>
-                        <dd class="text-slate-800">{{ $prestasi->ajang->bidang }} • {{ $prestasi->ajang->tingkat }}</dd>
+                        <dt class="text-xs text-slate-500">Rumpun Talenta / Tingkatan Prestasi</dt>
+                        <dd class="text-slate-800">
+                            {{ $prestasi->rumpun_talenta ?: $prestasi->ajang->bidang }}
+                            •
+                            {{ $prestasi->tingkat_prestasi ?: $prestasi->ajang->tingkat }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Status Kurasi &amp; Jenis Ajang</dt>
+                        <dd class="text-slate-800">
+                            <span class="font-semibold">{{ $prestasi->kategori_kurasi ?? 'Terkurasi Sekolah' }}</span>
+                            • {{ $prestasi->jenis_ajang ?? 'Ajang Kompetisi' }}
+                        </dd>
                     </div>
                     <div>
                         <dt class="text-xs text-slate-500">Tanggal Sertifikat</dt>

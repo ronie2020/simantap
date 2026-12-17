@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Exports\SimtRekapExport;
 use App\Http\Controllers\Controller;
 use App\Imports\SiswaImport;
+use App\Models\LogKurasi;
 use App\Models\MasterAjang;
 use App\Models\PengajuanPrestasi;
 use App\Models\SinkronSimt;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Services\PoinCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -37,8 +39,8 @@ class AdminController extends Controller
         $validated = $request->validate([
             'nama_ajang' => ['required', 'string', 'max:255'],
             'penyelenggara' => ['required', 'string', 'max:255'],
-            'bidang' => ['required', 'in:'.implode(',', PoinCalculator::BIDANG_LIST)],
-            'tingkat' => ['required', 'in:'.implode(',', PoinCalculator::TINGKAT_LIST)],
+            'bidang' => ['required', Rule::in(PoinCalculator::BIDANG_LIST)],
+            'tingkat' => ['required', Rule::in(PoinCalculator::TINGKAT_LIST)],
         ]);
 
         MasterAjang::create(array_merge($validated, [
@@ -95,6 +97,22 @@ class AdminController extends Controller
                 'catatan' => $validated['catatan'] ?? null,
             ]
         );
+
+        if (
+            $validated['status_nasional'] === 'terdaftar'
+            && ($prestasi->kategori_kurasi === PengajuanPrestasi::KURASI_SEKOLAH || empty($prestasi->kategori_kurasi))
+        ) {
+            $prestasi->update([
+                'kategori_kurasi' => PengajuanPrestasi::KURASI_PUSPRESNAS,
+            ]);
+
+            LogKurasi::create([
+                'pengajuan_id' => $prestasi->id,
+                'kurator_id' => $request->user()->id,
+                'status_aksi' => 'terkurasi_puspresnas',
+                'catatan' => 'Status kurasi otomatis berubah dari Terkurasi Sekolah menjadi Terkurasi Puspresnas setelah terdaftar di SIMT.',
+            ]);
+        }
 
         return back()->with('status', "Status SIMT untuk tiket {$prestasi->kode_tiket} berhasil diperbarui.");
     }

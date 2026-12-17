@@ -50,7 +50,18 @@
                                     </td>
                                     <td class="px-5 py-4 align-top">
                                         <p class="font-medium text-slate-900">{{ $item->cabang_lomba }} — {{ $item->capaian }}</p>
-                                        <p class="text-xs text-slate-500">{{ $item->ajang->nama_ajang }} ({{ $item->ajang->tingkat }})</p>
+                                        <p class="text-xs text-slate-500">
+                                            {{ $item->ajang->nama_ajang }} ({{ $item->tingkat_prestasi ?: $item->ajang->tingkat }})
+                                            • {{ $item->rumpun_talenta ?: $item->ajang->bidang }}
+                                        </p>
+                                        <p class="text-[11px] text-indigo-700 font-semibold mt-0.5">
+                                            {{ $item->kategori_kurasi ?? 'Terkurasi Sekolah' }} • {{ $item->jenis_ajang ?? 'Ajang Kompetisi' }} • {{ $item->pembagian_lomba ?? 'Murid / Peserta Didik / Siswa' }}
+                                        </p>
+                                        @if ($item->kepesertaan === 'Beregu/Tim' && $item->ketua_tim)
+                                            <p class="text-[11px] text-slate-500 mt-0.5">
+                                                Tim: Ketua {{ $item->ketua_tim }}@if (! empty($item->anggota_tim)), Anggota: {{ implode(', ', $item->anggota_tim) }}@endif
+                                            </p>
+                                        @endif
                                         @if ($item->sinkronSimt?->tanggal_sinkron)
                                             <p class="text-[11px] text-emerald-700 mt-1">Sinkron: {{ $item->sinkronSimt->tanggal_sinkron->format('d/m/Y H:i') }}</p>
                                         @endif

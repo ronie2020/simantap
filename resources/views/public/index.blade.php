@@ -160,10 +160,12 @@
                 <div class="flex flex-wrap gap-2">
                     @php
                         $bidangFilters = [
-                            '' => 'Semua Bidang',
-                            'Sains' => 'Sains & Riset',
-                            'Seni' => 'Seni & Budaya',
-                            'Olahraga' => 'Olahraga',
+                            '' => 'Semua Rumpun',
+                            'Sains, Riset, dan Inovasi' => 'Sains, Riset & Inovasi',
+                            'Olahraga dan Ketangkasan' => 'Olahraga & Ketangkasan',
+                            'Seni Budaya' => 'Seni Budaya',
+                            'Bahasa dan Sastra' => 'Bahasa & Sastra',
+                            'Keagamaan' => 'Keagamaan',
                         ];
                     @endphp
                     @foreach ($bidangFilters as $val => $label)
@@ -185,10 +187,14 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     @foreach ($prestasi as $item)
                         @php
-                            $badgeColor = match ($item->ajang->bidang) {
-                                'Sains' => 'bg-blue-100 text-blue-800',
-                                'Seni' => 'bg-rose-100 text-rose-800',
-                                'Olahraga' => 'bg-emerald-100 text-emerald-800',
+                            $bidangLabel = $item->rumpun_talenta ?: $item->ajang->bidang;
+                            $tingkatLabel = $item->tingkat_prestasi ?: $item->ajang->tingkat;
+                            $badgeColor = match ($bidangLabel) {
+                                'Sains', 'Sains, Riset, dan Inovasi' => 'bg-blue-100 text-blue-800',
+                                'Seni', 'Seni Budaya' => 'bg-rose-100 text-rose-800',
+                                'Olahraga', 'Olahraga dan Ketangkasan' => 'bg-emerald-100 text-emerald-800',
+                                'Bahasa dan Sastra' => 'bg-purple-100 text-purple-800',
+                                'Keagamaan' => 'bg-teal-100 text-teal-800',
                                 default => 'bg-slate-100 text-slate-700',
                             };
                         @endphp
@@ -196,7 +202,7 @@
                             <div>
                                 <div class="flex items-center justify-between gap-2 mb-3">
                                     <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg {{ $badgeColor }}">
-                                        {{ $item->ajang->bidang }} • {{ $item->ajang->tingkat }}
+                                        {{ $bidangLabel }} • {{ $tingkatLabel }}
                                     </span>
                                     <span class="text-xs font-extrabold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
                                         +{{ $item->poin }} Poin
@@ -226,9 +232,13 @@
                                     </a>
                                 </div>
                                 <div class="flex items-center justify-between">
-                                    @if ($item->sinkronSimt?->status_nasional === 'terdaftar')
+                                    @if ($item->sinkronSimt?->status_nasional === 'terdaftar' || $item->kategori_kurasi === 'Terkurasi Puspresnas')
                                         <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                            <i class="fa-solid fa-circle-check"></i> SIMT Puspresnas
+                                            <i class="fa-solid fa-circle-check"></i> Terkurasi Puspresnas
+                                        </span>
+                                    @elseif ($item->kategori_kurasi === 'Ajang Talenta Kemendikdasmen')
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                            <i class="fa-solid fa-award"></i> Ajang Talenta Kemendikdasmen
                                         </span>
                                     @else
                                         <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">

@@ -20,13 +20,24 @@ class PengajuanPrestasi extends Model
     public const STATUS_TERKURASI = 'terkurasi';
     public const STATUS_PERLU_REVISI = 'perlu_revisi';
 
+    public const KURASI_KEMENDIKDASMEN = 'Ajang Talenta Kemendikdasmen';
+    public const KURASI_PUSPRESNAS = 'Terkurasi Puspresnas';
+    public const KURASI_SEKOLAH = 'Terkurasi Sekolah';
+
     protected $fillable = [
         'kode_tiket',
         'user_id',
         'ajang_id',
         'cabang_lomba',
+        'rumpun_talenta',
+        'kategori_kurasi',
+        'jenis_ajang',
+        'tingkat_prestasi',
+        'pembagian_lomba',
         'capaian',
         'kepesertaan',
+        'ketua_tim',
+        'anggota_tim',
         'tanggal_sertifikat',
         'file_sertifikat',
         'file_sk',
@@ -41,6 +52,7 @@ class PengajuanPrestasi extends Model
         return [
             'tanggal_sertifikat' => 'date',
             'poin' => 'integer',
+            'anggota_tim' => 'array',
         ];
     }
 
